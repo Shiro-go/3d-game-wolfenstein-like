@@ -12,7 +12,10 @@ wall shading, enemies, pickups, doors, shooting, a minimap, and a HUD.
 - Hitscan shooting
 - Health and ammo pickups
 - Minimap
-- HUD and basic win/lose flow
+- HUD with level and kill counters, plus win/lose flow
+- Two campaign levels; clear enemies and reach the exit to advance
+- Health and kill count carry over, with a minimum of 12 rounds on entry
+- Fixed-radius wall collision and normalized diagonal movement
 - Procedural wall textures generated in code (no external assets required)
 
 ## Requirements
@@ -41,9 +44,13 @@ python main.py
 This project is intentionally self-contained so it can be recovered quickly and
 extended for a portfolio. A good next step would be:
 - better enemy animation
-- multiple levels loaded from files
+- more levels and a data-driven level editor
 - title screen / options menu
 - sound effects and music
 - texture packs
 - weapon switching
 - save/load
+
+## Map tests
+
+Run `python -m unittest test_maps` to validate level layout without opening a game window.

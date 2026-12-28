@@ -52,19 +52,23 @@ class Player:
         mx, _ = pygame.mouse.get_rel()
         self.angle += mx * MOUSE_SENSITIVITY
 
+        length = math.hypot(dx, dy)
+        if length > speed > 0:
+            dx *= speed / length
+            dy *= speed / length
         self.check_wall_collision(game, dx, dy)
         self.angle %= math.tau
         game.game_map.open_nearby_doors(self.x, self.y, DOOR_OPEN_DISTANCE)
 
     def check_wall_collision(self, game, dx, dy):
-        scale = PLAYER_SIZE / max(game.delta_time, 0.0001)
-        next_x = self.x + dx
-        next_y = self.y + dy
+        def clear(x, y):
+            return all(not game.is_wall(x + sx * PLAYER_SIZE, y + sy * PLAYER_SIZE)
+                       for sx in (-1, 1) for sy in (-1, 1))
 
-        if not game.is_wall(next_x + scale if dx > 0 else next_x - scale, self.y):
-            self.x = next_x
-        if not game.is_wall(self.x, next_y + scale if dy > 0 else next_y - scale):
-            self.y = next_y
+        if dx and clear(self.x + dx, self.y):
+            self.x += dx
+        if dy and clear(self.x, self.y + dy):
+            self.y += dy
 
     def shoot(self, game):
         if self.ammo <= 0 or game.weapon_cooldown > 0:

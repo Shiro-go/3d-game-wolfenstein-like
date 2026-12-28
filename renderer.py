@@ -24,6 +24,10 @@ class Renderer:
         for ray in range(NUM_RAYS):
             sin_a = math.sin(cur_angle)
             cos_a = math.cos(cur_angle)
+            if abs(sin_a) < 1e-9:
+                sin_a = math.copysign(1e-9, sin_a)
+            if abs(cos_a) < 1e-9:
+                cos_a = math.copysign(1e-9, cos_a)
 
             depth_h = float("inf")
             texture_h = 1
@@ -156,13 +160,15 @@ class Renderer:
         pygame.draw.rect(surf, color, (size * 0.25, size * 0.25, size * 0.5, size * 0.5), border_radius=max(2, size // 10))
         return surf
 
-    def draw_hud(self, screen, player, enemy_count, message=""):
+    def draw_hud(self, screen, player, enemy_count, message="", level=1, total=1):
         health_text = self.font.render(f"HP: {player.health}", True, (255, 255, 255))
         ammo_text = self.font.render(f"AMMO: {player.ammo}", True, (255, 220, 120))
         enemy_text = self.small_font.render(f"ENEMIES: {enemy_count}", True, (220, 220, 220))
         screen.blit(health_text, (20, 20))
         screen.blit(ammo_text, (20, 50))
         screen.blit(enemy_text, (20, 82))
+        level_text = self.small_font.render(f"LEVEL {level}/{total}  |  KILLS: {player.kills}", True, (220, 220, 220))
+        screen.blit(level_text, (20, 106))
 
         cross_x = WIDTH // 2
         cross_y = HEIGHT // 2

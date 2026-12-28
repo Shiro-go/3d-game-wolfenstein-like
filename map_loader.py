@@ -2,7 +2,7 @@ from settings import TILE
 from map_data import WORLD_MAP
 
 class GameMap:
-    def __init__(self):
+    def __init__(self, world_map=WORLD_MAP):
         self.grid = []
         self.walls = {}
         self.doors = set()
@@ -12,16 +12,17 @@ class GameMap:
         self.exit_pos = None
         self.width = 0
         self.height = 0
-        self.parse()
+        self.parse(world_map)
 
-    def parse(self):
-        self.height = len(WORLD_MAP)
-        self.width = len(WORLD_MAP[0]) if self.height else 0
+    def parse(self, world_map):
+        if not world_map or not world_map[0] or any(len(row) != len(world_map[0]) for row in world_map):
+            raise ValueError('Map must be nonempty and rectangular')
+        self.height = len(world_map)
+        self.width = len(world_map[0])
 
-        for row, line in enumerate(WORLD_MAP):
+        for row, line in enumerate(world_map):
             grid_row = []
             for col, char in enumerate(line):
-                world_pos = (col * TILE, row * TILE)
                 grid_row.append(char)
 
                 if char == '#':

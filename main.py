@@ -4,6 +4,7 @@ import pygame
 
 from settings import *
 from map_loader import GameMap
+from map_data import LEVELS
 from player import Player
 from enemy import Enemy
 from renderer import Renderer
@@ -16,7 +17,8 @@ class Game:
         self.clock = pygame.time.Clock()
         self.delta_time = 1 / FPS
         self.renderer = Renderer()
-        self.game_map = GameMap()
+        self.level = 0
+        self.game_map = GameMap(LEVELS[self.level])
         self.player = Player(*self.game_map.player_spawn)
         self.enemies = [Enemy(x, y) for x, y in self.game_map.enemy_spawns]
         self.pickups = list(self.game_map.pickups)
@@ -59,7 +61,8 @@ class Game:
             enemy.update(self, dt)
 
         self.handle_pickups()
-        self.handle_exit()
+        if self.player.health > 0 and self.handle_exit():
+            return
 
         if self.player.health <= 0:
             self.message = "You died - press R to restart"
@@ -86,8 +89,13 @@ class Game:
         if self.game_map.exit_pos and all(not e.alive for e in self.enemies):
             ex, ey = self.game_map.exit_pos
             if math.hypot(ex - self.player.x, ey - self.player.y) < 32:
-                self.player.victory = True
-                self.message = "Victory - press R to restart"
+                if self.level + 1 < len(LEVELS):
+                    self.load_level(self.level + 1, preserve=True)
+                else:
+                    self.player.victory = True
+                    self.message = "Victory - press R to restart"
+                return True
+        return False
 
     def draw_world(self):
         self.renderer.draw_background(self.screen)
@@ -96,22 +104,31 @@ class Game:
         alive_pickups = [p for p in self.pickups if p["alive"]]
         self.renderer.draw_sprites(self.screen, self.player, alive_pickups, wall_distances)
         enemy_count = sum(1 for e in self.enemies if e.alive)
-        self.renderer.draw_hud(self.screen, self.player, enemy_count, self.message)
+        self.renderer.draw_hud(self.screen, self.player, enemy_count, self.message, self.level + 1, len(LEVELS))
         if self.show_minimap:
             self.renderer.draw_minimap(self.screen, self)
 
-    def restart(self):
-        self.game_map = GameMap()
+    def load_level(self, index, preserve=False):
+        previous = self.player
+        self.level = index
+        self.game_map = GameMap(LEVELS[index])
         self.player = Player(*self.game_map.player_spawn)
+        if preserve:
+            self.player.health = previous.health
+            self.player.ammo = max(12, previous.ammo)
+            self.player.kills = previous.kills
         self.enemies = [Enemy(x, y) for x, y in self.game_map.enemy_spawns]
         self.pickups = list(self.game_map.pickups)
         self.weapon_cooldown = 0.0
         self.message = "Clear the enemies and reach the exit"
         pygame.mouse.get_rel()
 
+    def restart(self):
+        self.load_level(0)
+
     def run(self):
         while self.running:
-            self.delta_time = self.clock.tick(FPS) / 1000.0
+            self.delta_time = min(self.clock.tick(FPS) / 1000.0, 0.05)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
